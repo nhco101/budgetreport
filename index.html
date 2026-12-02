@@ -355,6 +355,9 @@ tr.total td.r{font-size:15px}
 .crumb{font-size:13.5px;color:var(--fg-3)}
 .dr-back{font:inherit;font-size:13px;font-weight:600;color:var(--brand);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:1px 10px;margin-right:8px;cursor:pointer}
 .dr-back:hover{background:var(--line)}
+.dr-bulk{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 10px;padding:9px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--surface-2);font-size:13.5px;color:var(--fg-2)}
+.dr-bulk[hidden]{display:none}
+.dr-bulk .btn{white-space:nowrap}
 #drBody tr.drill{cursor:pointer}
 #drBody tr.drill td.code{color:var(--brand);text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}
 #drBody tr.drill:hover td.code{text-decoration-color:currentColor}
@@ -1227,6 +1230,7 @@ table.au-emp th.au-e-idh,table.au-imp th.au-e-idh{color:var(--brand)}
   </div>
   <div class="dr-b">
     <div class="mstats" id="drStats"></div>
+    <div class="dr-bulk" id="drBulk" hidden></div>
     <div class="card"><div class="tbl-wrap"><table><thead id="drHead"></thead><tbody id="drBody"></tbody></table></div></div>
   </div>
 </aside>
@@ -2053,7 +2057,7 @@ var Auth = (function () {
 
   /** ตรวจสิทธิ์ + บันทึก Log ที่เซิร์ฟเวอร์ ก่อนเรียกฟังก์ชันเดิม (ใช้กับปุ่มพิมพ์/ส่งออก) */
   /* ---------- ยืนยันความถูกต้องของข้อมูล ---------- */
-  var VF = { map: {}, date: '', prev: {} };
+  var VF = { map: {}, date: '', prev: {}, dm: {} };
   var VF_FIXED = { 'kpi-budget': 'งบประมาณรวมทั้งสิ้น (Total Budget)', 'kpi-used': 'เบิกจ่ายจริง (รวมผูกพัน)', 'kpi-balance': 'คงเหลือสุทธิ (Net Balance)' };
   var VF_VIEW = { source: 'ภาพรวมงบประมาณ', dept: 'รายหน่วยงาน', plan: 'รายแผนงาน', project: 'รายโครงการ' };
   var IC_VF = {
@@ -2092,10 +2096,38 @@ var Auth = (function () {
     if (p && p.status === 'verified' && p.fp && fp && p.fp === fp) return { status: 'verified', carried: true, from: p.date, by: p.by, at: p.at, note: p.note };
     return null;
   }
+  /** รายการย่อยของส่วน key (จาก Index.html) — [] = ระดับล่างสุด */
+  function vfKids(key) { try { return typeof window.vfChildren === 'function' ? window.vfChildren(key) || [] : []; } catch (e) { return []; } }
+  /** สถานะที่แสดง: ส่วนที่มีรายการย่อย = เขียวเมื่อรายการย่อยทุกตัวเขียว (ไล่ลงไปจนถึงระดับล่างสุด) */
+  function vfStat(key) {
+    if (VF.dm[key]) return VF.dm[key];
+    var kids = vfKids(key), st;
+    if (kids.length) {
+      var pend = [];
+      kids.forEach(function (c) { if (!vfStat(c.key).ok) pend.push(c.label); });
+      st = { derived: true, ok: !pend.length, n: kids.length, done: kids.length - pend.length, pending: pend };
+    } else { var rec = vfRec(key); st = { derived: false, ok: !!(rec && rec.status === 'verified'), rec: rec }; }
+    return (VF.dm[key] = st);
+  }
   function renderVerify() {
     var p = S.user ? S.user.perms : null, can = !!(p && p.canVerify && VF.date);
+    VF.dm = {};
     qa('.vf-st').forEach(function (n) {
-      var rec = vfRec(vfKey(n)), ok = rec && rec.status === 'verified', tip;
+      var key = vfKey(n), st = vfStat(key);
+      if (st.derived) {
+        var isItem = key.indexOf('item:') === 0, tipD = st.ok
+          ? '✔ ยืนยันครบแล้ว (อัตโนมัติ)\nรายการย่อยยืนยันครบ ' + st.n + '/' + st.n + ' รายการ'
+          : '⏳ รอการยืนยัน\nรายการย่อยยืนยันแล้ว ' + st.done + '/' + st.n + ' รายการ\nรอ: ' + st.pending.slice(0, 6).join(', ') + (st.pending.length > 6 ? ' และอีก ' + (st.pending.length - 6) + ' รายการ' : '');
+        tipD += '\n━━━━━━━━━━\n' + (isItem ? '👆 คลิกเพื่อดูรายการย่อย' : 'ส่วนนี้เขียวเองเมื่อรายการในตารางด้านล่างยืนยันครบ');
+        n.className = 'vf-st ' + (st.ok ? 'ok' : 'wait') + ' auto' + (isItem ? ' can' : '');
+        n.innerHTML = st.ok ? IC_VF.stamp : IC_VF.wait;
+        if (isItem) { n.setAttribute('data-act', 'vfgo'); n.setAttribute('data-key', key); n.setAttribute('role', 'button'); }
+        else { n.removeAttribute('data-act'); n.setAttribute('role', 'img'); }
+        n.setAttribute('aria-label', (st.ok ? 'ยืนยันครบแล้ว (อัตโนมัติ)' : 'รอการยืนยัน ' + st.done + '/' + st.n));
+        n.setAttribute('data-tip', tipD); n.tabIndex = 0;
+        return;
+      }
+      var rec = st.rec, ok = st.ok, tip;
       if (ok) tip = '✔ ยืนยันความถูกต้องแล้ว' + (rec.carried ? ' (ใช้ผลเดิม)\nยอดไม่เปลี่ยนจาก' + rec.from : '') + '\nโดย ' + rec.by + '\nเมื่อ ' + fmtAt(rec.at) + (rec.note ? '\nหมายเหตุ: ' + rec.note : '');
       else {
         tip = '⏳ รอการยืนยันความถูกต้อง\nข้อมูลส่วนนี้ยังไม่มีผู้ยืนยัน';
@@ -2117,6 +2149,43 @@ var Auth = (function () {
         n.setAttribute('aria-label', ok ? 'ยืนยันความถูกต้องแล้ว' : 'รอการยืนยันความถูกต้อง');
       }
       n.setAttribute('data-tip', tip); n.tabIndex = 0;
+    });
+    renderBulk(can);
+  }
+  /** แผงรายละเอียด: ปุ่ม "ยืนยันทั้งหมด" สำหรับรายการระดับล่างสุดที่ยังรอยืนยัน */
+  function vfPendingLeaves() {
+    var seen = {}, out = [];
+    qa('#drBody .vf-st').forEach(function (n) {
+      var k = vfKey(n), st = vfStat(k);
+      if (st.derived || st.ok || seen[k]) return;
+      seen[k] = 1; out.push({ section: k, label: n.getAttribute('data-vf-label') || vfLabel(k), fp: vfFp(k) });
+    });
+    return out;
+  }
+  function renderBulk(can) {
+    var b = el('drBulk'); if (!b) return;
+    var list = can && document.body.classList.contains('open') ? vfPendingLeaves() : [];
+    if (!list.length) { b.hidden = true; b.innerHTML = ''; return; }
+    b.hidden = false;
+    b.innerHTML = '<span>รายการในแผงนี้รอการยืนยัน <b>' + list.length + '</b> รายการ</span>' +
+      '<button class="btn primary" type="button" data-act="vfall">ยืนยันทั้งหมด (' + list.length + ')</button>';
+  }
+  function openVerifyAll() {
+    var list = vfPendingLeaves(); if (!list.length) return toast('ไม่มีรายการที่รอการยืนยัน');
+    var names = list.slice(0, 8).map(function (x) { return '<li>' + esc(x.label) + '</li>'; }).join('') + (list.length > 8 ? '<li>และอีก ' + (list.length - 8) + ' รายการ</li>' : '');
+    modal({
+      title: 'ยืนยันความถูกต้องทั้งหมด', submit: 'ยืนยันทั้ง ' + list.length + ' รายการ',
+      body: '<div class="au-sec"><span class="au-hint">รายการที่จะยืนยัน (' + list.length + ' รายการ) · ชุดข้อมูล: ' + esc(VF.date) + '</span><ul style="margin:6px 0 0 18px;padding:0">' + names + '</ul></div>' +
+        '<div class="au-fld"><label for="au-vf-note">หมายเหตุ (ถ้ามี)</label><input class="au-in" id="au-vf-note" maxlength="300"></div>',
+      footNote: 'บันทึกการยืนยันแยกทีละรายการในชื่อของคุณ · รายการระดับบน (โครงการ/แผนงาน) จะเขียวเองเมื่อรายการย่อยครบ',
+      onSubmit: function (btn) {
+        busy(btn, true);
+        call('verifySetMany', S.token, VF.date, list, val('au-vf-note')).then(function (r) {
+          if (r.stale) { closeModal(); toast(r.msg, true); if (typeof startLoadData === 'function') startLoadData(); return; }
+          if (!r.ok) return mmsg(r.msg);
+          setVerify(r.verify, VF.date); closeModal(); toast(r.msg);
+        }).catch(function (e) { if (!e || !e.handled) mmsg(errText(e)); }).then(function () { busy(btn, false); });
+      }
     });
   }
   /** สถานะปัจจุบันของส่วนนี้ (แสดงในหน้าต่าง เผื่อเปิดจากมือถือที่ไม่เห็น hint) */
@@ -3646,6 +3715,8 @@ var Auth = (function () {
         case 'sm-close': closeSitemap(); break;
         case 'sm-zoom': SM.full = !SM.full; fitSitemap(); break;
         case 'sm-png': downloadSitemap(t); break;
+        case 'vfgo': hideTip(); if (!(window.vfOpen && window.vfOpen(t.getAttribute('data-key')))) toast('ส่วนนี้เขียวเองเมื่อรายการย่อยยืนยันครบ'); break;
+        case 'vfall': hideTip(); openVerifyAll(); break;
         case 'vf': hideTip(); openVerify(t.getAttribute('data-key'), t.getAttribute('data-ok') === '1', t.getAttribute('data-label')); break;
         case 'login': showLogin(); break;
         case 'close-login':
@@ -4053,13 +4124,18 @@ body.mn-open{overflow:hidden}
 <p><span class="w">คลิก</span><wbr/><span class="w">ชื่อ</span><wbr/><span class="w">ผู้ใช้</span> › <span class="mn-ui">Site Map</span> (<span class="w">ถ้า</span><wbr/><span class="w">ยัง</span><wbr/><span class="w">ไม่</span><wbr/><span class="w">เข้าสู่ระบบ</span> <span class="w">ใช้</span><wbr/><span class="w">ปุ่ม</span> <span class="mn-ui">ช่วยเหลือ</span> › <span class="mn-ui">Site Map</span>) <span class="w">เพื่อ</span><wbr/><span class="w">ดู</span><wbr/><span class="w">แผนผัง</span><wbr/><span class="w">เมนู</span><wbr/><span class="w">ทั้งหมด</span><wbr/><span class="w">ของ</span><wbr/><span class="w">ระบบ</span> <span class="w">ใช้</span><wbr/><span class="w">ปุ่ม</span> <span class="mn-ui">ขนาดจริง</span> / <span class="mn-ui">พอดีหน้าจอ</span> <span class="w">เพื่อ</span><wbr/><span class="w">ย่อ</span><wbr/><span class="w">ขยาย</span> <span class="w">และ</span> <span class="mn-ui">ดาวน์โหลดรูปภาพ</span> <span class="w">เพื่อ</span><wbr/><span class="w">บันทึก</span><wbr/><span class="w">เป็น</span><wbr/><span class="w">ไฟล์</span> PNG</p>
 <figure class="mn-fig"><img alt="ภาพ 14 หน้าจอ Site Map" data-mi="a_sitemap"/><figcaption><span class="w">ภาพ</span> 14 <span class="w">หน้าจอ</span> Site Map</figcaption></figure>
 <h3 id="mn-s5-5"><span class="no">5.5</span><span class="nw">ยืนยันความถูกต้องของข้อมูล</span></h3>
-<p><span class="w">สำหรับ</span><wbr/><span class="w">ผู้</span><wbr/><span class="w">ที่</span><wbr/><span class="w">ได้รับ</span><wbr/><span class="w">สิทธิ์</span> <b><span class="nw">ยืนยันความถูกต้องของข้อมูล</span></b></p>
+<p>สำหรับผู้ที่ได้รับสิทธิ์ <b><span class="nw">ยืนยันความถูกต้องของข้อมูล</span></b> — <b>ยืนยันที่ระดับล่างสุดเท่านั้น</b> (กิจกรรม หรือรายการที่ไม่มีรายการย่อย) ระดับบนจะเป็นสีเขียวเอง</p>
 <ol class="st">
-<li><span class="w">คลิก</span><wbr/><span class="w">ตรา</span><wbr/><span class="w">สีแดง</span><wbr/><span class="w">หน้า</span><wbr/><span class="w">หัวข้อ</span><wbr/><span class="w">ที่</span><wbr/><span class="w">ต้องการ</span> (<span class="w">การ์ด</span> KPI, <span class="w">กราฟ</span>, <span class="w">ตาราง</span> <span class="w">หรือ</span><wbr/><span class="w">รหัส</span><wbr/><span class="w">รายการ</span>)</li>
-<li><span class="w">ใส่</span><wbr/><span class="w">หมายเหตุ</span> (<span class="w">ถ้า</span><wbr/><span class="w">มี</span>) <span class="w">แล้ว</span><wbr/><span class="w">กด</span> <span class="mn-ui">ยืนยันว่าถูกต้อง</span> — <span class="w">ตรา</span><wbr/><span class="w">จะ</span><wbr/><span class="w">เปลี่ยนเป็น</span><wbr/><span class="w">สี</span><wbr/><span class="w">เขียว</span></li>
-<li><span class="w">ยกเลิก</span><wbr/><span class="w">การ</span><wbr/><span class="w">ยืนยัน</span>: <span class="w">คลิก</span><wbr/><span class="w">ตรา</span><wbr/><span class="w">สี</span><wbr/><span class="w">เขียว</span> <span class="w">ระบุ</span><wbr/><span class="w">เหตุผล</span> <span class="w">แล้ว</span><wbr/><span class="w">กด</span> <span class="mn-ui">ยกเลิกการยืนยัน</span></li>
+<li>เปิดแผงรายละเอียดของโครงการ แล้วคลิกตราสีแดงหน้ารหัสกิจกรรม (หรือคลิกตราของการ์ด KPI กราฟ และตารางสรุปในหน้าหลัก)</li>
+<li>ใส่หมายเหตุ (ถ้ามี) แล้วกด <span class="mn-ui">ยืนยันว่าถูกต้อง</span> — ตราจะเปลี่ยนเป็นสีเขียว</li>
+<li>ยืนยันหลายรายการพร้อมกัน: กด <span class="mn-ui">ยืนยันทั้งหมด (n)</span> เหนือตารางในแผงรายละเอียด ตรวจรายการในหน้าต่าง แล้วกด <span class="mn-ui">ยืนยันทั้ง n รายการ</span> — ระบบบันทึกแยกทีละรายการในชื่อของคุณ</li>
+<li>ยกเลิกการยืนยัน: คลิกตราสีเขียวของรายการระดับล่างสุด ระบุเหตุผล แล้วกด <span class="mn-ui">ยกเลิกการยืนยัน</span></li>
 </ol>
-<div class="mn-tip"><b><span class="w">ยืนยัน</span><wbr/><span class="w">ครั้ง</span><wbr/><span class="w">เดียว</span> <span class="w">ใช้ได้</span><wbr/><span class="w">ทุก</span><wbr/><span class="w">จุด</span>:</b> <span class="w">รหัส</span><wbr/><span class="w">รายการ</span><wbr/><span class="w">เดียวกัน</span> (<span class="w">เช่น</span> <span class="w">โครงการ</span> <span class="nw">70P01A</span>) <span class="w">ที่</span><wbr/><span class="w">แสดง</span><wbr/><span class="w">อยู่</span><wbr/><span class="w">หลาย</span><wbr/><span class="w">มุมมอง</span> <span class="w">เมื่อ</span><wbr/><span class="w">ยืนยัน</span><wbr/><span class="w">จุด</span><wbr/><span class="w">ใด</span><wbr/><span class="w">จุด</span><wbr/><span class="w">หนึ่ง</span><wbr/><span class="w">แล้ว</span> <span class="w">ตรา</span><wbr/><span class="w">ของ</span><wbr/><span class="w">รหัส</span><wbr/><span class="w">นั้น</span><wbr/><span class="w">ใน</span><wbr/><span class="w">มุมมอง</span><wbr/><span class="w">อื่น</span> (<span class="w">ราย</span><wbr/><span class="w">หน่วยงาน</span>, <span class="w">ราย</span><wbr/><span class="w">แผนงาน</span>, <span class="w">ราย</span><wbr/><span class="w">โครงการ</span>) <span class="w">จะ</span><wbr/><span class="w">เป็น</span><wbr/><span class="w">สี</span><wbr/><span class="w">เขียว</span><wbr/><span class="w">ทันที</span> <span class="w">ไม่ต้อง</span><wbr/><span class="w">ยืนยัน</span><wbr/><span class="w">ซ้ำ</span> — <span class="w">ใช้กับ</span><wbr/><span class="w">รหัส</span><wbr/><span class="w">ที่</span><wbr/><span class="w">ตรงกัน</span><wbr/><span class="w">ทุก</span><wbr/><span class="w">ตัวอักษร</span><wbr/><span class="w">เท่านั้น</span> <span class="w">การ</span><wbr/><span class="w">ยืนยัน</span><wbr/><span class="w">โครงการ</span> <span class="nw">70P01A</span> <span class="w">จึง</span><b><span class="w">ไม่</span></b><span class="w">ทำให้</span><wbr/><span class="w">แผนงาน</span> <span class="nw">70P01</span> <span class="w">หรือ</span><wbr/><span class="w">โครงการ</span> <span class="nw">70P01B</span> <span class="w">ถูก</span><wbr/><span class="w">ยืนยัน</span><wbr/><span class="w">ไป</span><wbr/><span class="w">ด้วย</span></div>
+<div class="mn-tip"><b>ระดับบนเขียวอัตโนมัติ:</b> โครงการเป็นสีเขียวเมื่อกิจกรรม<b>ทุกตัว</b>เขียว (รวมกิจกรรมที่งบ 0.00) แผนงานเป็นสีเขียวเมื่อโครงการทุกตัวเขียว และตราสรุป 4 ช่องด้านบนของแผงรายละเอียดเป็นสีเขียวเมื่อแถวในแผงเขียวครบ — ถ้ากิจกรรมใดกลับเป็นสีแดง (ยกเลิก หรือยอดเปลี่ยน) ระดับบนจะกลับเป็นสีแดงเอง
+<ul>
+<li>ตราระดับบนกดยืนยันเองไม่ได้ — ชี้ที่ตราเพื่อดูความคืบหน้า เช่น "ยืนยันแล้ว 10/13 · รอ <span class="nw">70P02B03</span>, …" และคลิกที่ตราเพื่อเปิดแผงรายละเอียดของรายการนั้น</li>
+<li>รหัสเดียวกันที่แสดงหลายมุมมอง ยืนยันจุดเดียวก็เขียวทุกจุด</li>
+</ul></div>
 <figure class="mn-fig dlg"><img alt="ภาพ 15 หน้าต่างยืนยันความถูกต้องของข้อมูล" data-mi="a_verify"/><figcaption><span class="w">ภาพ</span> 15 <span class="w">หน้าต่าง</span><span class="nw">ยืนยันความถูกต้องของข้อมูล</span></figcaption></figure>
 <div class="mn-note"><b><span class="w">ใช้</span><wbr/><span class="w">ผล</span><wbr/><span class="w">ยืนยัน</span><wbr/><span class="w">เดิม</span><wbr/><span class="w">เมื่อ</span><wbr/><span class="w">ยอด</span><wbr/><span class="w">ไม่</span><wbr/><span class="w">เปลี่ยน</span>:</b> <span class="w">เมื่อ</span><wbr/><span class="w">นำเข้า</span><wbr/><span class="w">ข้อมูล</span><wbr/><span class="w">ชุด</span><wbr/><span class="w">ใหม่</span> (<span class="w">วันที่</span> "<span class="w">ข้อมูล</span><wbr/><span class="w">ระบบ</span> ณ <span class="w">วันที่</span>" <span class="w">เปลี่ยน</span>) <span class="w">ระบบ</span><wbr/><span class="w">เทียบ</span><wbr/><span class="w">ตัว</span><wbr/><span class="w">เลขที่</span><wbr/><span class="w">แต่ละ</span><wbr/><span class="w">ส่วน</span><wbr/><span class="w">แสดง</span><wbr/><span class="w">กับ</span><wbr/><span class="w">ตอนที่</span><wbr/><span class="w">ยืนยัน</span><wbr/><span class="w">ไว้</span>
 <ul>
@@ -4902,7 +4978,7 @@ body.mn-open{overflow:hidden}
 
   /* ---------------- ลายนิ้วมือข้อมูล (ใช้ผลยืนยันเดิมเมื่อยอดไม่เปลี่ยน) ----------------
      คำนวณจากตัวเลขที่ส่วนนั้นแสดงจริงเท่านั้น (ไม่รวม %ดำเนินงาน ซึ่งมีประวัติผู้บันทึกแยกต่างหาก) */
-  var FP = { idx: null, cache: {} };
+  var FP = { idx: null, cache: {}, kids: {} };
   function fpHash_(str) {
     var h1 = 0x811c9dc5, h2 = 0x01000193 ^ str.length;
     for (var i = 0; i < str.length; i++) {
@@ -4918,10 +4994,10 @@ body.mn-open{overflow:hidden}
   var FP_LEVELS = { source: 'sources', dept: 'departments', plan: 'plans', project: 'projects' };
   function fpIndex_() {
     if (FP.idx) return FP.idx;
-    var idx = { item: {}, node: {} }, g = globalData || {};
+    var idx = { item: {}, node: {}, lv: {} }, g = globalData || {};
     Object.keys(FP_LEVELS).concat(['activity']).forEach(function (lv) {
       (g[lv === 'activity' ? 'activities' : FP_LEVELS[lv]] || []).forEach(function (d) {
-        var ik = vfItemKey(d); if (!idx.item[ik]) idx.item[ik] = d;
+        var ik = vfItemKey(d); if (!idx.item[ik]) { idx.item[ik] = d; idx.lv[ik] = lv; }
         var nk = String(d.code || d.id || d.name); if (lv !== 'activity' && !idx.node[nk]) idx.node[nk] = { d: d, lv: lv };
       });
     });
@@ -4957,7 +5033,29 @@ body.mn-open{overflow:hidden}
     if (!(key in FP.cache)) { var s = fpCompute_(key); FP.cache[key] = s ? fpHash_(s) : ''; }
     return FP.cache[key];
   };
-  function fpReset_() { FP.idx = null; FP.cache = {}; }
+  /* ---------- การยืนยันแบบไหลจากล่างขึ้นบน (v86) ----------
+   * ส่วนที่มีรายการย่อย (โครงการ/แผนงาน และตราสรุปในแผงรายละเอียด) เขียวเองเมื่อรายการย่อยยืนยันครบ — กดยืนยันเองไม่ได้
+   * ระดับล่างสุด (กิจกรรม หรือรายการที่ไม่มีรายการย่อย) เท่านั้นที่บันทึกการยืนยัน */
+  /** รายการย่อยของส่วน key → [{ key, label }] ; [] = ระดับล่างสุด */
+  window.vfChildren = function (key) {
+    if (!globalData || !key) return [];
+    if (key in FP.kids) return FP.kids[key];
+    var p = key.split(':'), I = fpIndex_(), d = null, lv = null, out = [];
+    if (p[0] === 'item') { d = I.item[key]; lv = I.lv[key]; if (lv === 'activity' || lv === 'source' || lv === 'dept') d = null; }
+    else if (p[0] === 'drawer' && p.length >= 3) { var nd = I.node[p.slice(1, -1).join(':')]; if (nd) { d = nd.d; lv = nd.lv; } }
+    if (d && lv) { try { out = childItems_(d, lv).map(function (c) { return { key: vfItemKey(c), label: c.code || c.name }; }); } catch (e) { out = []; } }
+    return (FP.kids[key] = out);
+  };
+  /** คลิกตราของส่วนที่สรุปจากรายการย่อย → เปิดแผงรายละเอียดของรายการนั้น (คืน false ถ้าเปิดไม่ได้) */
+  window.vfOpen = function (key) {
+    var I = fpIndex_(), d = I.item[key], lv = I.lv[key];
+    if (!d || !lv || lv === 'activity') return false;
+    if (document.body.classList.contains('open') && drawerItems.indexOf(d) !== -1 && DRILL[drawerLevel]) {
+      drawerStack.push({ item: drawerItem, level: drawerLevel }); openDrawer(d, DRILL[drawerLevel], true); scrollDrawerTop();
+    } else openDrawer(d, lv);
+    return true;
+  };
+  function fpReset_() { FP.idx = null; FP.cache = {}; FP.kids = {}; }
   /** บันทึก Log ว่าผู้ใช้/พนักงานเข้าไปดูอะไร (ส่งเป็นชุดผ่าน Auth.logView) */
   function logView_(a, d) { try { if (window.Auth && Auth.logView) Auth.logView(a, d); } catch (e) {} }
   var DRILL = { source: 'plan', dept: 'project', plan: 'project' };
@@ -5025,6 +5123,7 @@ body.mn-open{overflow:hidden}
       : '<tr><td colspan="11" class="c muted" style="padding:30px">ไม่มีข้อมูล' + childLabel + 'ย่อย</td></tr>';
 
     drawerItems = items;
+    document.body.classList.add('open');
     Auth.renderVerify();
     logView_('VIEW_ITEM', 'เปิดดู' + ((VIEWS[level] && VIEWS[level].unit) || '') + ' ' + (item.code ? item.code + ' · ' : '') + item.name +
       (drawerStack.length ? ' (จาก ' + drawerStack.map(function (x) { return x.item.code || x.item.name; }).join(' › ') + ')' : ''));
