@@ -189,8 +189,6 @@ body:not(.au-authed) .side-links .side-link.auth-only{display:none!important}
 /* เมนูแฮมเบอร์เกอร์ (มือถือ/แท็บเล็ต): ลิงก์ระบบอื่นเปิดเป็นแผงด้านขวา */
 .side-head,.nav-btn,.nav-scrim{display:none}
 /* หมวดช่วยเหลือ (เฉพาะ Superadmin): Spec ระบบ */
-.side-help{display:contents}
-.side-help[hidden]{display:none}
 .side-cat{grid-column:1/-1;font-size:12.5px;letter-spacing:.06em;color:var(--fg-3);padding:6px 2px 0}
 @media screen and (max-width:1080px){
   .nav-btn:not([hidden]){display:inline-flex;width:38px;padding:0;justify-content:center;flex:none}
@@ -1177,7 +1175,6 @@ table.au-emp th.au-e-idh,table.au-imp th.au-e-idh{color:var(--brand)}
   <div class="side-links" id="side-links" hidden>
     <div class="side-head"><b>ลิงก์ระบบอื่น</b><button type="button" class="nav-x" id="nav-x" aria-label="ปิดเมนู"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button></div>
     <div class="side-list" id="side-list"></div>
-    <div class="side-help" id="side-help" hidden><div class="side-cat">ช่วยเหลือ (ผู้ดูแล)</div><a class="side-link" href="#" id="side-spec" title="เอกสาร Spec ระบบ — เฉพาะ Superadmin"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9.5 13l-2 2 2 2M14.5 13l2 2-2 2"/></svg></i><span>Spec ระบบ</span></a></div>
   </div>
   </div>
 
@@ -3015,14 +3012,32 @@ var Auth = (function () {
     busy(btn, true);
     var bm = { EXPORT_EXCEL: 'กำลังสร้างไฟล์ Excel...', PRINT_REPORT: 'กำลังเตรียมรายงานสำหรับพิมพ์...' }[action];
     if (bm) Busy.start(bm);
-    call('authLogAction', S.token || '', action, '').then(function (r) {
+    call('authLogAction', S.token || '', action, '', empPass()).then(function (r) {
       if (r.user) { S.user = r.user; applyPerms(); renderUserMenus(); }
       if (!r.ok) { if (r.needLogin) showLogin(r.msg, 'info'); else toast(r.msg, true); applyPerms(); return; }
       try { fn(); } catch (e) { toast(errText(e), true); }
     }).catch(fail).then(function () { busy(btn, false); if (bm) Busy.end(); });
   }
   /** บันทึก Log แบบไม่รอผล (เช่น คลิกลิงก์ดาวน์โหลด) */
-  function track(action) { call('authLogAction', S.token || '', action, '').catch(function () {}); }
+  function track(action) { call('authLogAction', S.token || '', action, '', empPass()).catch(function () {}); }
+  /* ---------- Log "เข้าไปดูอะไร" (มุมมอง/รายละเอียด/ค้นหา/ลิงก์) — สะสมแล้วส่งเป็นชุด ไม่รบกวนการใช้งาน ---------- */
+  var VQ = [], VT = null, VLAST = { k: '', t: 0 };
+  function logView(action, detail) {
+    detail = String(detail || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (!detail) return;
+    var k = action + '|' + detail, now = Date.now();
+    if (VLAST.k === k && now - VLAST.t < 60000) return;   // กดซ้ำรายการเดิมภายใน 1 นาที ไม่บันทึกซ้ำ
+    VLAST = { k: k, t: now };
+    VQ.push({ a: action, d: detail, t: now });
+    clearTimeout(VT);
+    if (VQ.length >= 20) flushViews(); else VT = setTimeout(flushViews, 4000);
+  }
+  function flushViews() {
+    clearTimeout(VT);
+    if (!VQ.length) return;
+    callRaw('authLogViews', S.token || '', empPass(), VQ.splice(0, 30), Date.now()).catch(function () {});
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushViews(); });
 
   /* ---------- เมนูผู้ใช้ ---------- */
   function renderUserMenus() {
@@ -3058,7 +3073,6 @@ var Auth = (function () {
   /** เมนู Spec ระบบ: แสดงเฉพาะ Superadmin (เซิร์ฟเวอร์ตรวจสิทธิ์ซ้ำทุกครั้งใน api_specDoc) */
   function isSuper() { return !!(S.user && S.user.perms && S.user.perms.isSuperadmin); }
   function syncSpecMenus() {
-    var w = document.getElementById('side-help'); if (w) w.hidden = !isSuper();
     if (SM.built && SM.spec !== isSuper()) SM.built = false;
   }
   function openSpecDoc() {
@@ -3763,7 +3777,7 @@ var Auth = (function () {
   }
 
   return {
-    boot: boot, token: function () { return S.token; }, user: function () { return S.user; }, empPass: empPass, needEmp: needEmp,
+    boot: boot, token: function () { return S.token; }, user: function () { return S.user; }, empPass: empPass, needEmp: needEmp, logView: logView,
     guard: guard, track: track, expired: expired, logout: logout, applyPerms: applyPerms,
     setVerify: setVerify, renderVerify: renderVerify, toast: toast, openSpec: openSpecDoc
   };
@@ -4073,7 +4087,7 @@ body.mn-open{overflow:hidden}
 <h3 id="mn-s5-7"><span class="no">5.7</span>คู่มือการใช้งานระบบ</h3>
 <p><span class="w">คลิก</span><wbr/><span class="w">ชื่อ</span><wbr/><span class="w">ผู้ใช้</span> › <span class="mn-ui">คู่มือการใช้งานระบบ</span> (<span class="w">ถ้า</span><wbr/><span class="w">ยัง</span><wbr/><span class="w">ไม่</span><wbr/><span class="w">เข้าสู่ระบบ</span> <span class="w">ใช้</span><wbr/><span class="w">ปุ่ม</span> <span class="mn-ui">ช่วยเหลือ</span> › <span class="mn-ui">คู่มือการใช้งานระบบ</span>) <span class="w">เพื่อ</span><wbr/><span class="w">เปิด</span><wbr/><span class="w">คู่มือ</span><wbr/><span class="w">นี้</span> — <span class="w">กด</span> <span class="mn-ui">ดาวน์โหลด PDF</span> <span class="w">แล้ว</span><wbr/><span class="w">เลือก</span><wbr/><span class="w">ปลายทาง</span> <b><span class="nw">บันทึกเป็น PDF</span></b></p>
 <h3 id="mn-s5-8"><span class="no">5.8</span>Spec ระบบ (เฉพาะ Superadmin)</h3>
-<p><span class="w">เอกสาร</span><wbr/><span class="w">อธิบาย</span><wbr/><span class="w">การทำงาน</span><wbr/><span class="w">ของ</span><wbr/><span class="w">ระบบ</span><wbr/><span class="w">สำหรับ</span><wbr/><span class="w">ผู้ดูแล</span> (<span class="w">สิทธิ์</span> <span class="w">โครงสร้าง</span><wbr/><span class="w">ข้อมูล</span> <span class="w">ฟังก์ชัน</span><wbr/><span class="w">เซิร์ฟเวอร์</span> <span class="w">การ</span><wbr/><span class="w">ติดตั้ง</span>) — <span class="w">คลิก</span><wbr/><span class="w">ชื่อ</span><wbr/><span class="w">ผู้ใช้</span> › <span class="mn-ui">Spec ระบบ (ผู้ดูแล)</span> <span class="w">หรือ</span><wbr/><span class="w">เมนู</span><wbr/><span class="w">ซ้าย</span> <span class="mn-ui">ช่วยเหลือ (ผู้ดูแล)</span> › <span class="mn-ui">Spec ระบบ</span> <span class="w">ใช้งาน</span><wbr/><span class="w">เหมือน</span><wbr/><span class="w">คู่มือ</span> <span class="w">มี</span><wbr/><span class="w">สารบัญ</span><wbr/><span class="w">และ</span><wbr/><span class="w">ปุ่ม</span> <span class="mn-ui">ดาวน์โหลด PDF</span></p>
+<p><span class="w">เอกสาร</span><wbr/><span class="w">อธิบาย</span><wbr/><span class="w">การทำงาน</span><wbr/><span class="w">ของ</span><wbr/><span class="w">ระบบ</span><wbr/><span class="w">สำหรับ</span><wbr/><span class="w">ผู้ดูแล</span> (<span class="w">สิทธิ์</span> <span class="w">โครงสร้าง</span><wbr/><span class="w">ข้อมูล</span> <span class="w">ฟังก์ชัน</span><wbr/><span class="w">เซิร์ฟเวอร์</span> <span class="w">การ</span><wbr/><span class="w">ติดตั้ง</span>) — <span class="w">คลิก</span><wbr/><span class="w">ชื่อ</span><wbr/><span class="w">ผู้ใช้</span> › <span class="mn-ui">Spec ระบบ (ผู้ดูแล)</span> <span class="w">ใช้งาน</span><wbr/><span class="w">เหมือน</span><wbr/><span class="w">คู่มือ</span> <span class="w">มี</span><wbr/><span class="w">สารบัญ</span><wbr/><span class="w">และ</span><wbr/><span class="w">ปุ่ม</span> <span class="mn-ui">ดาวน์โหลด PDF</span></p>
 <div class="mn-note"><span class="w">เมนู</span><wbr/><span class="w">นี้</span><wbr/><span class="w">แสดง</span><wbr/><span class="w">เฉพาะ</span><wbr/><span class="w">บัญชี</span> <b>Superadmin</b> <span class="w">และ</span><wbr/><span class="w">เซิร์ฟเวอร์</span><wbr/><span class="w">ตรวจ</span><wbr/><span class="w">สิทธิ์</span><wbr/><span class="w">ทุกครั้งที่</span><wbr/><span class="w">เปิด</span> <span class="w">บทบาท</span><wbr/><span class="w">อื่น</span><wbr/><span class="w">เปิด</span><wbr/><span class="w">ไม่</span><wbr/><span class="w">ได้</span></div>
 <h2 id="mn-s6"><span class="no">6</span><span class="ht"><span class="nw">ระบบจัดการหลังบ้าน</span></span></h2>
 <p><span class="w">คลิก</span><wbr/><span class="w">ชื่อ</span><wbr/><span class="w">ผู้ใช้</span> › <span class="mn-ui"><span class="nw">ระบบจัดการหลังบ้าน</span></span> (<span class="w">แสดง</span><wbr/><span class="w">เฉพาะ</span><wbr/><span class="w">ผู้</span><wbr/><span class="w">มีสิทธิ์</span>) — <span class="w">แท็บ</span><wbr/><span class="w">ที่</span><wbr/><span class="w">เห็น</span><wbr/><span class="w">ขึ้นกับ</span><wbr/><span class="w">สิทธิ์</span><wbr/><span class="w">ของ</span><wbr/><span class="w">แต่ละ</span><wbr/><span class="w">บัญชี</span> <span class="w">กด</span> <span class="mn-ui">กลับสู่ Dashboard</span> <span class="w">เพื่อ</span><wbr/><span class="w">ออกจาก</span><wbr/><span class="w">หลังบ้าน</span></p>
@@ -4421,14 +4435,11 @@ body.mn-open{overflow:hidden}
       var who = x.append === 'fullname' ? (String(u.fullName || '').trim() || u.username) : u.username;
       url += (url.indexOf('?') === -1 ? '?' : '&') + 'user=' + encodeURIComponent(who);
     }
+    logView_('OPEN_LINK', 'เปิดลิงก์ระบบอื่น: ' + x.title);
     var w = window.open(url, '_blank');
     if (w) { try { w.opener = null; } catch (err) {} } else { window.open(url, '_top'); }   // ถ้าเบราว์เซอร์บล็อกป๊อปอัป ให้เปิดในหน้าเดิมแทน
   });
   /* หมวดช่วยเหลือ: Spec ระบบ (Auth ซ่อน/แสดงตามบทบาท และเซิร์ฟเวอร์ตรวจสิทธิ์อีกครั้ง) */
-  $('side-spec').addEventListener('click', function (e) {
-    e.preventDefault(); document.body.classList.remove('nav-open');
-    if (window.Auth && Auth.openSpec) Auth.openSpec();
-  });
   /* เมนูแฮมเบอร์เกอร์: เปิด/ปิดแผงลิงก์ระบบอื่น (มือถือ/แท็บเล็ต) */
   (function () {
     var btn = document.getElementById('nav-btn');
@@ -4649,7 +4660,7 @@ body.mn-open{overflow:hidden}
         v.label + '<span class="cnt">' + (globalData[v.key] || []).length + '</span></button>';
     }).join("");
     Array.prototype.forEach.call($('tabs').children, function(b) {
-      b.onclick = function(){ switchTab(b.getAttribute('data-k')); };
+      b.onclick = function(){ var k = b.getAttribute('data-k'); switchTab(k); logView_('VIEW_TAB', 'เปิดมุมมอง ' + VIEWS[k].label); };
     });
   }
 
@@ -4855,7 +4866,11 @@ body.mn-open{overflow:hidden}
       tr.onclick = function(){ openDrawer(list[+tr.getAttribute('data-i')]); };
     });
   }
-  $('q').oninput = function(){ renderTable(sortList(current, globalData[VIEWS[current].key] || [])); };
+  $('q').oninput = function(){
+    renderTable(sortList(current, globalData[VIEWS[current].key] || []));
+    clearTimeout($('q')._lt);
+    $('q')._lt = setTimeout(function () { var t = $('q').value.trim(); if (t.length >= 2) logView_('SEARCH', 'ค้นหาใน' + VIEWS[current].label + ': ' + t); }, 1500);
+  };
 
   /* ---------------- แผงรายละเอียด (แทน modal เดิม) ---------------- */
   /** รายการระดับถัดไปของ item ในมุมมอง level (ใช้ทั้งแผงรายละเอียดและลายนิ้วมือการยืนยัน) */
@@ -4943,6 +4958,8 @@ body.mn-open{overflow:hidden}
     return FP.cache[key];
   };
   function fpReset_() { FP.idx = null; FP.cache = {}; }
+  /** บันทึก Log ว่าผู้ใช้/พนักงานเข้าไปดูอะไร (ส่งเป็นชุดผ่าน Auth.logView) */
+  function logView_(a, d) { try { if (window.Auth && Auth.logView) Auth.logView(a, d); } catch (e) {} }
   var DRILL = { source: 'plan', dept: 'project', plan: 'project' };
   var drawerLevel = null, drawerStack = [];
   function openDrawer(item, level, keepStack) {
@@ -5009,6 +5026,8 @@ body.mn-open{overflow:hidden}
 
     drawerItems = items;
     Auth.renderVerify();
+    logView_('VIEW_ITEM', 'เปิดดู' + ((VIEWS[level] && VIEWS[level].unit) || '') + ' ' + (item.code ? item.code + ' · ' : '') + item.name +
+      (drawerStack.length ? ' (จาก ' + drawerStack.map(function (x) { return x.item.code || x.item.name; }).join(' › ') + ')' : ''));
     document.body.classList.add('open');
     $('drawer').setAttribute('aria-hidden', 'false');
     $('drClose').focus();
