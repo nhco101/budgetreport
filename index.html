@@ -295,6 +295,22 @@ td.busy .pf-box{opacity:.5;pointer-events:none}
 .pf-in::-webkit-inner-spin-button,.pf-in::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .pf-in{-moz-appearance:textfield;appearance:textfield}
 @media print{.pf-ed{display:none!important}}
+/* v87 โหมด %ดำเนินงาน: อ้างอิงร้อยละเบิกจ่าย / กรอกเอง */
+.pf-md{display:block;width:max-content;margin:3px 0 0 auto;padding:1px 7px;border-radius:6px;font-size:11px;font-weight:500;line-height:1.5;white-space:nowrap}
+.pf-md.auto{background:#E1F5EE;color:#085041}
+.pf-md.manual{background:var(--surface-2);color:var(--fg-2);border:1px solid var(--line-2)}
+.c-perf .pf-v{display:inline-block;vertical-align:middle;text-align:right}
+.pf-form{display:flex;flex-direction:column;gap:6px;min-width:232px;text-align:left;color:var(--fg)}
+.pf-opt{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border:1px solid var(--line-2);border-radius:9px;cursor:pointer;background:var(--surface)}
+.pf-opt.on{border:1.5px solid var(--perf);background:var(--surface-2)}
+.pf-opt input[type=radio]{margin:3px 0 0;accent-color:var(--perf)}
+.pf-opt b{display:block;font-size:13px;font-weight:600}
+.pf-opt small{display:block;font-size:11.5px;color:var(--fg-3);margin-top:1px;white-space:normal}
+.pf-opt .pf-box{margin-top:5px}
+.pf-opt .pf-in:disabled{opacity:.45;border-color:var(--line-2)}
+.pf-act{display:flex;gap:6px;justify-content:flex-end}
+td.busy .pf-form{opacity:.5;pointer-events:none}
+@media print{.pf-md{display:none!important}}
 
 /* status pill */
 .pill{display:inline-flex;align-items:center;gap:5px;padding:1px 9px;border-radius:999px;font-family:var(--f-num);font-variant-numeric:tabular-nums;font-weight:600;font-size:14px;white-space:nowrap}
@@ -428,30 +444,32 @@ tr.total td.r{font-size:15px}
 --pal:#7FAEDB,#3B5F85,#F2B544,#34B3A0,#A9C6E3,#E08A6B,#8C99A8,#9CC25E,#5E8EC0,#E8D08A,#5D6B7A,#4E9DA6;color-scheme:dark;}
 
 .band{border-radius:14px}
+/* v88 จอกว้าง: มุมมองข้อมูลเป็นแท็บด้านบน (ติดหัวจอเมื่อเลื่อน) · ลิงก์ระบบอื่นเป็นปุ่มเมนูดรอปดาวน์ที่หัวเว็บ */
 @media (min-width:1081px){
-  .wrap{display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px 22px;max-width:1460px}
-  .wrap>*{grid-column:2}
-  .wrap>.top,.wrap>.foot,.wrap>.status{grid-column:1/-1}
-  .wrap>.side{grid-column:1;grid-row:2/6;display:flex;flex-direction:column;gap:12px;align-self:start;position:sticky;top:calc(16px + env(safe-area-inset-top,0px))}
-  .side-links{grid-template-columns:1fr;background:var(--nav-bg);padding:14px 10px;gap:4px;border-radius:14px}
-  .side-links .side-head{display:block;padding:0 12px 8px;font-size:12.5px;font-weight:400;letter-spacing:.06em;color:var(--nav-fg);opacity:.8}
+  .wrap{max-width:1460px}
+  .wrap>*{order:2}
+  .wrap>.top,.wrap>.status{order:0}
+  .wrap>.side>.switch{order:1;position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:30;box-shadow:0 4px 14px rgba(15,23,42,.08);padding:5px}
+  .switch button{padding:10px 16px}
+  .nav-btn:not([hidden]){display:inline-flex;gap:8px;padding:0 14px;border-radius:999px}
+  .nav-btn .nav-ham{display:none}
+  .nav-btn svg{width:18px;height:18px}
+  .nav-btn .nav-chv{width:15px;height:15px;transition:transform .15s}
+  body.nav-open .nav-btn .nav-chv{transform:rotate(180deg)}
+  .side-links{position:fixed;z-index:75;width:310px;max-height:calc(100vh - 110px);overflow-y:auto;display:none!important;flex-direction:column;gap:2px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px rgba(15,23,42,.18)}
+  body.nav-open .side-links:not([hidden]){display:flex!important}
+  .side-links .side-head{display:block;padding:6px 12px 4px;font-size:12.5px;font-weight:400;color:var(--fg-3)}
   .side-links .side-head b{font-weight:400}
   .side-links .nav-x{display:none}
-  .side-links .side-cat{color:var(--nav-fg);opacity:.8;padding:12px 12px 6px;border-top:1px solid rgba(255,255,255,.12);margin-top:6px}
-  .side-link{background:transparent;color:var(--nav-fg);padding:9px 12px;font-size:15.5px}
-  .side-link:hover{background:rgba(255,255,255,.08);color:#fff}
+  .side-links .side-cat{color:var(--fg-3);padding:10px 12px 4px;border-top:1px solid var(--line);margin-top:4px}
+  .side-link{background:transparent;color:var(--fg);padding:8px 12px;font-size:15px;font-weight:500;border-radius:10px}
+  .side-link:hover{background:var(--surface-2);color:var(--fg)}
+  .side-link i{background:var(--brand-tint);color:var(--brand)}
   .side-link.off{opacity:.6}
   .side-link .ext{display:none}
-  .switch{flex-direction:column;background:var(--nav-bg);border-color:transparent;padding:14px 10px;gap:4px;overflow:visible;border-radius:14px}
-  .switch::before{content:"มุมมองข้อมูล";font-size:12.5px;letter-spacing:.06em;color:var(--nav-fg);padding:0 12px 8px;opacity:.8}
-  .switch button{flex:none;justify-content:flex-start;color:var(--nav-fg);padding:11px 12px;font-size:15.5px}
-  .switch button:hover{background:rgba(255,255,255,.08);color:#fff}
-  .switch button[aria-selected="true"]{background:rgba(255,255,255,.95);color:#1B3A5C}
-  :root[data-theme="dark"] .switch button[aria-selected="true"]{color:#16283D}
-  .switch .cnt{margin-left:auto;background:rgba(255,255,255,.14);color:#fff}
-  .switch button[aria-selected="true"] .cnt{background:#E6EDF5;color:#1B3A5C}
+  body.nav-open .nav-scrim{display:block;position:fixed;inset:0;z-index:74;background:transparent}
 }
-@media (prefers-color-scheme:dark) and (min-width:1081px){:root:not([data-theme="light"]) .switch button[aria-selected="true"]{color:#16283D}}
+@media (max-width:1080px){.nav-btn .nav-lb,.nav-btn .nav-chv,.nav-btn .nav-grid{display:none}}
 @media (min-width:1081px){.grid2{grid-template-columns:minmax(300px,330px) minmax(0,1fr)}.donut-wrap{grid-template-columns:1fr;justify-items:center}.alloc{width:100%}}
 tr.total td{border-top-color:var(--brand)}
 
@@ -1145,7 +1163,8 @@ table.au-emp th.au-e-idh,table.au-imp th.au-e-idh{color:var(--brand)}
         ส่งออก Excel</button>
     </div>
     <button class="btn nav-btn" type="button" id="nav-btn" hidden aria-label="เมนูลิงก์ระบบอื่น" aria-expanded="false" aria-controls="side-links" title="ลิงก์ระบบอื่น">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button>
+      <svg class="nav-ham" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+      <svg class="nav-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg><span class="nav-lb">ลิงก์ระบบอื่น</span><svg class="nav-chv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
     <div class="au-um-slot"></div>
     </div>
   </header>
@@ -3997,7 +4016,7 @@ body.mn-open{overflow:hidden}
 <div class="mn-cover">
 <h1><span class="w">คู่มือ</span><wbr/><span class="w">การใช้งาน</span><wbr/><span class="w">ระบบ</span><wbr/><span class="w">สรุป</span><wbr/><span class="w">ผล</span><wbr/><span class="w">การ</span><wbr/><span class="w">ใช้จ่าย</span><wbr/><span class="w">งบประมาณ</span></h1>
 <p class="mn-sub"><span class="w">สำนักงาน</span><wbr/><span class="w">คณะกรรมการ</span><wbr/><span class="w">สุขภาพ</span><wbr/><span class="w">แห่งชาติ</span> (<span class="w">สช.</span>)</p>
-<div class="mn-cover-meta"><span><span class="w">ฉบับ</span><wbr/><span class="w">ปรับปรุง</span>: <b id="mn-ver"><span class="w">ตุลาคม</span> 2569</b></span><span><span class="w">เรียง</span><wbr/><span class="w">หัวข้อ</span><wbr/><span class="w">ตาม</span> Site Map <span class="w">ของ</span><wbr/><span class="w">ระบบ</span></span></div>
+<div class="mn-cover-meta"><span><span class="w">ฉบับ</span><wbr/><span class="w">ปรับปรุง</span>: <b id="mn-ver"><span class="w">ธันวาคม</span> 2569</b></span><span><span class="w">เรียง</span><wbr/><span class="w">หัวข้อ</span><wbr/><span class="w">ตาม</span> Site Map <span class="w">ของ</span><wbr/><span class="w">ระบบ</span></span></div>
 <div class="mn-note"><span class="w">คู่มือ</span><wbr/><span class="w">นี้</span><wbr/><span class="w">แบ่ง</span><wbr/><span class="w">หัวข้อ</span><wbr/><span class="w">ตาม</span><wbr/><span class="w">โครงสร้าง</span><wbr/><span class="w">เมนู</span><wbr/><span class="w">ใน</span> <b>Site Map</b> — <span class="w">คลิก</span><wbr/><span class="w">หัวข้อ</span><wbr/><span class="w">ใน</span> <b><span class="w">สารบัญ</span></b> <span class="w">เพื่อ</span><wbr/><span class="w">ไป</span><wbr/><span class="w">ยัง</span><wbr/><span class="w">เรื่อง</span><wbr/><span class="w">ที่</span><wbr/><span class="w">ต้องการ</span> <span class="w">หรือ</span><wbr/><span class="w">กดปุ่ม</span> <span class="mn-ui">ดาวน์โหลด PDF</span> <span class="w">เพื่อ</span><wbr/><span class="w">เก็บ</span><wbr/><span class="w">ไว้</span><wbr/><span class="w">อ่าน</span><wbr/><span class="w">หรือ</span><wbr/><span class="w">พิมพ์</span></div>
 <div class="mn-tip"><b><span class="w">อ่าน</span><wbr/><span class="w">ภาพประกอบ</span>:</b> <span class="mn-ann"><i></i>เส้นชี้สีแดง</span> <span class="w">ลาก</span><wbr/><span class="w">จาก</span><wbr/><span class="w">คำอธิบาย</span><wbr/><span class="w">รอบ</span><wbr/><span class="w">ภาพ</span><wbr/><span class="w">ไป</span><wbr/><span class="w">ยัง</span><b><span class="w">จุด</span><wbr/><span class="w">สีแดง</span></b><span class="w">บน</span><wbr/><span class="w">ปุ่ม</span><wbr/><span class="w">หรือ</span><wbr/><span class="w">ช่อง</span><wbr/><span class="w">ที่</span><wbr/><span class="w">กล่าวถึง</span> <span class="w">ส่วน</span><b><span class="w">ปีกกา</span><wbr/><span class="w">สีแดง</span></b><span class="w">หมายถึง</span><wbr/><span class="w">ทั้ง</span><wbr/><span class="w">กลุ่ม</span> <span class="w">เช่น</span> <span class="w">ลิงก์</span><wbr/><span class="w">ไป</span><wbr/><span class="w">ยัง</span><wbr/><span class="w">ระบบ</span><wbr/><span class="w">อื่น</span><wbr/><span class="w">ทั้ง</span> 5 <span class="w">ระบบ</span></div>
 <h3 class="mn-pdf-toc" style="columns:auto">สารบัญ</h3><div class="mn-pdf-toc" id="mn-pdf-toc"></div>
@@ -4051,7 +4070,7 @@ body.mn-open{overflow:hidden}
 <figure class="mn-fig"><img alt="ภาพ 3 ตรายืนยันสีเขียว (ยืนยันแล้ว) และสีแดง (รอยืนยัน) บนหน้าจอ" data-mi="d_verified"/><figcaption><span class="w">ภาพ</span> 3 <span class="w">ตรา</span><wbr/><span class="w">ยืนยัน</span><wbr/><span class="w">สี</span><wbr/><span class="w">เขียว</span> (<span class="w">ยืนยัน</span><wbr/><span class="w">แล้ว</span>) <span class="w">และ</span><wbr/><span class="w">สีแดง</span> (<span class="w">รอ</span><wbr/><span class="w">ยืนยัน</span>) <span class="w">บน</span><wbr/><span class="w">หน้าจอ</span></figcaption></figure>
 <div class="mn-tip"><span class="w">ชี้</span><wbr/><span class="w">เมาส์</span><wbr/><span class="w">ที่</span><wbr/><span class="w">แถบ</span><wbr/><span class="w">หรือ</span><wbr/><span class="w">รายการ</span> <span class="w">เพื่อ</span><wbr/><span class="w">ดู</span><wbr/><span class="w">ยอดเงิน</span> (<span class="w">งบประมาณ</span>, <span class="nw">เบิกจ่ายจริง</span>, <span class="w">ผูกพัน</span>, <span class="w">คงเหลือ</span>) <span class="w">ของ</span><wbr/><span class="w">รายการ</span><wbr/><span class="w">นั้น</span></div>
 <h2 id="mn-s2"><span class="no">2</span><span class="ht">มุมมองข้อมูล</span></h2>
-<p><span class="w">เลือก</span><wbr/><span class="w">มุมมอง</span><wbr/><span class="w">จาก</span><wbr/><span class="w">แถบ</span><wbr/><span class="w">เมนู</span><wbr/><span class="w">ด้าน</span><wbr/><span class="w">ซ้าย</span> (<span class="w">บน</span><wbr/><span class="w">มือถือ</span><wbr/><span class="w">อยู่</span><wbr/><span class="w">ด้านบน</span>) <span class="nw">ทุกมุมมอง</span><span class="w">มี</span><wbr/><span class="w">องค์ประกอบ</span><wbr/><span class="w">เหมือนกัน</span> 3 <span class="w">ส่วน</span>:</p>
+<p>เลือกมุมมองจาก<b>แถบแท็บด้านบน</b> (ใต้หัวเว็บ — เมื่อเลื่อนจอลง แถบแท็บจะติดอยู่บนสุดของจอเสมอ) ทุกมุมมองมีองค์ประกอบเหมือนกัน 3 ส่วน:</p>
 <ul>
 <li><b><span class="w">สัดส่วน</span><wbr/><span class="w">การ</span><wbr/><span class="w">จัดสรร</span><wbr/><span class="w">งบประมาณ</span></b> — <span class="w">กราฟ</span><wbr/><span class="w">วงแหวน</span><wbr/><span class="w">และ</span><wbr/><span class="w">รายการ</span> % <span class="w">ของ</span><wbr/><span class="w">งบประมาณ</span></li>
 <li><b><span class="w">ประสิทธิภาพ</span><wbr/><span class="w">การ</span><wbr/><span class="w">เบิกจ่าย</span><wbr/><span class="w">เทียบ</span><wbr/><span class="w">กับ</span><wbr/><span class="w">แผน</span> (%)</b> — <span class="w">แถบ</span><span class="nw">ร้อยละเบิกจ่าย</span><span class="w">ของ</span><wbr/><span class="w">แต่ละ</span><wbr/><span class="w">รายการ</span> <span class="w">เทียบ</span><wbr/><span class="w">เส้น</span> %<wbr/><span class="w">แผน</span></li>
@@ -4082,7 +4101,7 @@ body.mn-open{overflow:hidden}
 <h3 id="mn-s3-2"><span class="no">3.2</span>ส่งออก Excel</h3>
 <p><span class="w">กดปุ่ม</span> <span class="mn-ui">ส่งออก Excel</span> <span class="w">ระบบ</span><wbr/><span class="w">จะ</span><wbr/><span class="w">ดาวน์โหลด</span><wbr/><span class="w">ไฟล์</span> .xlsx <span class="w">ที่</span><wbr/><span class="w">มี</span><wbr/><span class="w">ชีต</span><wbr/><span class="w">แยก</span><wbr/><span class="w">ตาม</span><wbr/><span class="w">มุมมอง</span> <span class="w">จัดรูปแบบ</span><wbr/><span class="w">ตัวเลข</span>/<span class="w">ร้อยละ</span> <span class="w">และ</span><wbr/><span class="w">ใช้</span><wbr/><span class="w">สี</span><wbr/><span class="w">ตาม</span><wbr/><span class="w">เกณฑ์</span><wbr/><span class="w">เดียว</span><wbr/><span class="w">กับ</span><wbr/><span class="w">หน้าจอ</span></p>
 <h2 id="mn-s4"><span class="no">4</span><span class="ht">ลิงก์ระบบอื่น</span></h2>
-<p><span class="w">อยู่</span><wbr/><span class="w">ใน</span><wbr/><span class="w">แถบ</span><wbr/><span class="w">เมนู</span><wbr/><span class="w">ด้าน</span><wbr/><span class="w">ซ้าย</span><wbr/><span class="w">ใต้</span><wbr/><span class="w">มุมมอง</span><wbr/><span class="w">ข้อมูล</span> <span class="w">ทุก</span><wbr/><span class="w">ลิงก์</span><wbr/><span class="w">เปิด</span><wbr/><span class="w">ใน</span> <b><span class="w">แท็บ</span><wbr/><span class="w">ใหม่</span></b> (<span class="w">หน้า</span> Dashboard <span class="w">ยัง</span><wbr/><span class="w">เปิด</span><wbr/><span class="w">อยู่</span>)</p>
+<p>กดปุ่ม <span class="mn-ui">ลิงก์ระบบอื่น ▾</span> ที่มุมขวาบนของหน้าจอ (ข้างชื่อผู้ใช้) ระบบจะแสดงรายการลิงก์ลงมา กดลิงก์ที่ต้องการ ทุกลิงก์เปิดใน<b>แท็บใหม่</b> (หน้า Dashboard ยังเปิดอยู่) — คลิกที่อื่นเพื่อปิดรายการ</p>
 <div class="mn-note"><b><span class="w">บน</span><wbr/><span class="w">มือถือ</span> / <span class="w">แท็บเล็ต</span>:</b> <span class="w">ลิงก์</span><wbr/><span class="w">ระบบ</span><wbr/><span class="w">อื่น</span><wbr/><span class="w">ย้าย</span><wbr/><span class="w">ไป</span><wbr/><span class="w">อยู่</span><wbr/><span class="w">ใน</span><wbr/><span class="w">เมนู</span> <span class="mn-ui">☰</span> <span class="w">มุม</span><wbr/><span class="w">ขวา</span><wbr/><span class="w">บน</span><wbr/><span class="w">ของ</span><wbr/><span class="w">หน้าจอ</span> <span class="w">กด</span><wbr/><span class="w">เพื่อ</span><wbr/><span class="w">เปิด</span><wbr/><span class="w">รายการ</span><wbr/><span class="w">ลิงก์</span> <span class="w">แล้ว</span><wbr/><span class="w">กด</span><wbr/><span class="w">ลิงก์</span><wbr/><span class="w">ที่</span><wbr/><span class="w">ต้องการ</span></div>
 <table>
 <tr><th class="c"><span class="w">หมายเลข</span></th><th><span class="w">เมนู</span> (<span class="w">ค่า</span><wbr/><span class="w">เริ่มต้น</span>)</th><th><span class="w">ใช้</span><wbr/><span class="w">สำหรับ</span></th></tr>
@@ -4095,7 +4114,7 @@ body.mn-open{overflow:hidden}
 <tr><td class="c"><span class="mn-num">8</span></td><td>ERP Progress</td><td><span class="w">ติดตาม</span><wbr/><span class="w">ความคืบหน้า</span><wbr/><span class="w">การ</span><wbr/><span class="w">ดำเนินงาน</span><wbr/><span class="w">ระบบ</span> ERP</td></tr>
 </table>
 <div class="mn-tip"><span class="w">รายการ</span><wbr/><span class="w">ลิงก์</span> <span class="w">ลำดับ</span> <span class="w">ไอคอน</span> <span class="w">และ</span><wbr/><span class="w">การ</span><wbr/><span class="w">แสดงผล</span> <b>Superadmin <span class="w">ปรับ</span><wbr/><span class="w">ได้</span><wbr/><span class="w">เอง</span></b><span class="w">ที่</span><wbr/><span class="w">ระบบ</span><wbr/><span class="w">จัดการ</span><wbr/><span class="w">หลังบ้าน</span> › <span class="mn-ui">ลิงก์ระบบอื่น</span> (<span class="w">หัวข้อ</span> 6.5) — <span class="w">หมายเลข</span><wbr/><span class="w">ใน</span> Site Map <span class="w">จะ</span><wbr/><span class="w">เรียง</span><wbr/><span class="w">ตามลำดับ</span><wbr/><span class="w">เมนู</span><wbr/><span class="w">ที่ตั้ง</span><wbr/><span class="w">ไว้</span></div>
-<figure class="mn-fig sm"><img alt="ภาพ 9 แถบเมนูด้านซ้าย: มุมมองข้อมูลและลิงก์ระบบอื่น" data-mi="d_sidebar"/><figcaption><span class="w">ภาพ</span> 9 <span class="w">แถบ</span><wbr/><span class="w">เมนู</span><wbr/><span class="w">ด้าน</span><wbr/><span class="w">ซ้าย</span>: <span class="w">มุมมอง</span><wbr/><span class="w">ข้อมูล</span><wbr/><span class="w">และ</span><wbr/><span class="w">ลิงก์</span><wbr/><span class="w">ระบบ</span><wbr/><span class="w">อื่น</span></figcaption></figure>
+<figure class="mn-fig"><img alt="ภาพ 9 แถบแท็บมุมมองข้อมูล และเมนูลิงก์ระบบอื่น" data-mi="d_sidebar"/><figcaption>ภาพ 9 แถบแท็บมุมมองข้อมูล และเมนูลิงก์ระบบอื่น</figcaption></figure>
 <h2 id="mn-s5"><span class="no">5</span><span class="ht">เข้าสู่ระบบ (Login)</span></h2>
 <h3 id="mn-s5-1"><span class="no">5.1</span>เข้าสู่ระบบ / ออกจากระบบ</h3>
 <ol class="st">
@@ -4149,12 +4168,13 @@ body.mn-open{overflow:hidden}
 <ol class="st">
 <li><span class="w">เลือก</span><wbr/><span class="w">มุมมอง</span> <span class="mn-ui">รายโครงการ</span> <span class="w">แล้ว</span><wbr/><span class="w">คลิก</span><wbr/><span class="w">โครงการ</span><wbr/><span class="w">ที่</span><wbr/><span class="w">ต้องการ</span> <span class="w">ระบบ</span><wbr/><span class="w">จะ</span><wbr/><span class="w">เปิด</span><wbr/><span class="w">แผง</span><wbr/><span class="w">รายการ</span><wbr/><span class="w">กิจกรรม</span></li>
 <li><span class="w">คลิก</span><b><span class="w">ไอคอน</span><wbr/><span class="w">ดินสอ</span></b><span class="w">ท้าย</span><wbr/><span class="w">ช่อง</span> %<wbr/><span class="w">ดำเนินงาน</span> <span class="w">ของ</span><wbr/><span class="w">กิจกรรม</span><wbr/><span class="w">นั้น</span></li>
-<li><span class="w">กรอก</span><wbr/><span class="w">ตัวเลข</span> 0 – 100 <span class="w">แล้ว</span><wbr/><span class="w">กด</span> <span class="mn-ui">✓</span> <span class="w">หรือ</span> Enter <span class="w">เพื่อ</span><wbr/><span class="w">บันทึก</span> (<span class="w">กด</span> ✕ <span class="w">หรือ</span> Esc <span class="w">เพื่อ</span><wbr/><span class="w">ยกเลิก</span>)</li>
+<li>เลือกวิธีกำหนดค่า 1 ใน 2 แบบ: <b>อ้างอิงตามร้อยละเบิกจ่าย</b> (ระบบใช้ร้อยละเบิกจ่ายของกิจกรรมนั้น และปรับให้อัตโนมัติทุกครั้งที่นำเข้าข้อมูลชุดใหม่) หรือ <b>กรอกเอง</b> (กรอกตัวเลข 0 – 100 ค่านี้จะคงเดิมแม้นำเข้าข้อมูลใหม่)</li>
+<li>กด <span class="mn-ui">✓</span> หรือ Enter เพื่อบันทึก (กด ✕ หรือ Esc เพื่อยกเลิก) ใต้ตัวเลขจะมีป้าย <span class="mn-ui">อ้างอิง %เบิกจ่าย</span> หรือ <span class="mn-ui">กรอกเอง</span> บอกวิธีที่ใช้อยู่</li>
 </ol>
 <figure class="mn-fig"><img alt="ภาพ 16 การแก้ไข %ดำเนินงานระดับกิจกรรม" data-mi="a_perf"/><figcaption><span class="w">ภาพ</span> 16 <span class="w">การ</span><wbr/><span class="w">แก้ไข</span> %<wbr/><span class="w">ดำเนินงาน</span><wbr/><span class="w">ระดับ</span><wbr/><span class="w">กิจกรรม</span></figcaption></figure>
 <table>
 <tr><th style="width:22%"><span class="w">ระดับ</span></th><th><span class="w">ค่าที่</span><wbr/><span class="w">บันทึก</span><wbr/><span class="w">ใน</span><wbr/><span class="w">ชีต</span> "<span class="w">ผลดำเนินงาน</span>"</th></tr>
-<tr><td><b><span class="w">กิจกรรม</span></b></td><td><span class="w">ค่าที่</span><wbr/><span class="w">ผู้ใช้</span><wbr/><span class="w">กรอก</span></td></tr>
+<tr><td><b>กิจกรรม</b></td><td>ร้อยละเบิกจ่ายของกิจกรรม (ค่าเริ่มต้น — ปรับทุกครั้งที่นำเข้าข้อมูล ถ้าเกิน 100 ใช้ 100) หรือค่าที่ผู้ใช้กรอกเอง</td></tr>
 <tr><td><b><span class="w">โครงการ</span></b></td><td><span class="w">ผลรวม</span><wbr/><span class="w">ของ</span> (%<wbr/><span class="w">ดำเนินงาน</span><wbr/><span class="w">กิจกรรม</span> × %<wbr/><span class="w">ค่า</span><wbr/><span class="w">น้ำหนัก</span><wbr/><span class="w">กิจกรรม</span> ÷ 100) <span class="w">ทุก</span><wbr/><span class="w">กิจกรรม</span><wbr/><span class="w">ภายใต้</span><wbr/><span class="w">โครงการ</span> — <span class="w">กิจกรรม</span><wbr/><span class="w">ที่</span><wbr/><span class="w">ยัง</span><wbr/><span class="w">ไม่</span><wbr/><span class="w">กรอก</span><wbr/><span class="w">นับ</span><wbr/><span class="w">เป็น</span> 0</td></tr>
 <tr><td><b><span class="w">แผนงาน</span></b></td><td><span class="w">ผลรวม</span><wbr/><span class="w">ของ</span> (%<wbr/><span class="w">ดำเนินงาน</span><wbr/><span class="w">โครงการ</span> × %<wbr/><span class="w">ค่า</span><wbr/><span class="w">น้ำหนัก</span><wbr/><span class="w">โครงการ</span> ÷ 100) <span class="w">ทุก</span><wbr/><span class="w">โครงการ</span><wbr/><span class="w">ภายใต้</span><wbr/><span class="w">แผนงาน</span> — <span class="w">โครงการ</span><wbr/><span class="w">ที่</span><wbr/><span class="w">ยัง</span><wbr/><span class="w">ไม่</span><wbr/><span class="w">มีผล</span><wbr/><span class="w">จะ</span><wbr/><span class="w">ถูก</span><wbr/><span class="w">เติม</span><wbr/><span class="w">เป็น</span> 0</td></tr>
 </table>
@@ -4246,7 +4266,7 @@ body.mn-open{overflow:hidden}
 <li><span class="w">ไม่</span><wbr/><span class="w">ติ๊ก</span><wbr/><span class="w">แผนงาน</span><wbr/><span class="w">ใด</span><wbr/><span class="w">เลย</span> = <span class="w">รวม</span><wbr/><span class="w">ทุก</span><wbr/><span class="w">แผนงาน</span> <span class="w">และ</span><wbr/><span class="w">ไม่</span><wbr/><span class="w">แสดงค่า</span><wbr/><span class="w">เพิ่มเติม</span></li>
 </ul></div>
 <h3 id="mn-s6-5"><span class="no">6.5</span>ลิงก์ระบบอื่น</h3>
-<p><span class="w">ใช้</span><wbr/><span class="w">จัดการ</span><wbr/><span class="w">เมนู</span><wbr/><span class="w">ใน</span><wbr/><span class="w">กล่อง</span> <b><span class="w">ลิงก์</span><wbr/><span class="w">ระบบ</span><wbr/><span class="w">อื่น</span></b> <span class="w">ของ</span><wbr/><span class="w">แถบ</span><wbr/><span class="w">เมนู</span><wbr/><span class="w">ด้าน</span><wbr/><span class="w">ซ้าย</span> — <b><span class="w">เฉพาะ</span> Superadmin</b></p>
+<p>ใช้จัดการรายการในเมนู <span class="mn-ui">ลิงก์ระบบอื่น</span> (ปุ่มมุมขวาบนของหน้าจอ) — เฉพาะ Superadmin</p>
 <ol class="st">
 <li><span class="w">เปิด</span><wbr/><span class="w">แท็บ</span> <span class="mn-ui">ลิงก์ระบบอื่น</span> <span class="w">ระบบ</span><wbr/><span class="w">แสดง</span><wbr/><span class="w">รายการ</span><wbr/><span class="w">เมนู</span><wbr/><span class="w">ทั้งหมด</span> <span class="w">พร้อม</span><b><span class="w">ตัวอย่าง</span><wbr/><span class="w">แถบ</span><wbr/><span class="w">เมนู</span></b><span class="w">ด้าน</span><wbr/><span class="w">ขวา</span><wbr/><span class="w">ที่</span><wbr/><span class="w">เปลี่ยน</span><wbr/><span class="w">ตาม</span><wbr/><span class="w">ทันที</span></li>
 <li><span class="w">แก้ไข</span><wbr/><span class="w">ใน</span><wbr/><span class="w">ตาราง</span>: <b><span class="w">ชื่อ</span><wbr/><span class="w">เมนู</span></b>, <b>URL</b> (<span class="w">ต้อง</span><wbr/><span class="w">ขึ้นต้น</span><wbr/><span class="w">ด้วย</span> https:// — <span class="w">เว้น</span><wbr/><span class="w">ว่าง</span> = <span class="w">แสดง</span><wbr/><span class="w">เมนู</span><wbr/><span class="w">แต่</span><wbr/><span class="w">แจ้ง</span><wbr/><span class="w">ว่า</span> "<span class="w">ยัง</span><wbr/><span class="w">ไม่</span><wbr/><span class="w">เปิด</span><wbr/><span class="w">ใช้งาน</span>"), <b><span class="w">ไอคอน</span></b>, <b><span class="w">แสดง</span><wbr/><span class="w">ให้</span></b> (<span class="w">ทุกคน</span> / <span class="w">เฉพาะ</span><wbr/><span class="w">ผู้</span><wbr/><span class="w">ที่</span><wbr/><span class="w">เข้าสู่ระบบ</span>), <b><span class="w">ต่อท้าย</span><wbr/><span class="w">ลิงก์</span></b> (<span class="w">ไม่</span><wbr/><span class="w">ต่อท้าย</span> / <span class="nw">?user=ชื่อ-สกุล</span> / <span class="nw">?user=ชื่อผู้ใช้</span>) <span class="w">และ</span><wbr/><span class="w">ช่อง</span> <b><span class="w">แสดง</span></b> (<span class="w">ซ่อน</span><wbr/><span class="w">ชั่วคราว</span><wbr/><span class="w">โดย</span><wbr/><span class="w">ไม่ต้อง</span><wbr/><span class="w">ลบ</span>)</li>
@@ -4519,12 +4539,19 @@ body.mn-open{overflow:hidden}
   /* เมนูแฮมเบอร์เกอร์: เปิด/ปิดแผงลิงก์ระบบอื่น (มือถือ/แท็บเล็ต) */
   (function () {
     var btn = document.getElementById('nav-btn');
-    function setNav(open) { document.body.classList.toggle('nav-open', open); if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+    var panel = document.getElementById('side-links');
+    function place() {   // จอกว้าง: วางเมนูดรอปดาวน์ใต้ปุ่ม (ชิดขวาของปุ่ม)
+      if (!btn || window.innerWidth <= 1080) { panel.style.top = panel.style.right = ''; return; }
+      var r = btn.getBoundingClientRect();
+      panel.style.top = Math.round(r.bottom + 8) + 'px'; panel.style.right = Math.max(8, Math.round(document.documentElement.clientWidth - r.right)) + 'px';
+    }
+    function setNav(open) { if (open) place(); document.body.classList.toggle('nav-open', open); if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+    window.addEventListener('scroll', function () { if (window.innerWidth > 1080 && document.body.classList.contains('nav-open')) setNav(false); }, { passive: true });
     if (btn) btn.addEventListener('click', function () { setNav(!document.body.classList.contains('nav-open')); });
     document.getElementById('nav-x').addEventListener('click', function () { setNav(false); });
     document.getElementById('nav-scrim').addEventListener('click', function () { setNav(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('nav-open')) setNav(false); });
-    window.addEventListener('resize', function () { if (window.innerWidth > 1080) setNav(false); });
+    window.addEventListener('resize', function () { if (document.body.classList.contains('nav-open')) setNav(false); });
   })();
 
   var globalData = null;
@@ -4894,12 +4921,16 @@ body.mn-open{overflow:hidden}
   function canEditPerf() { try { var u = Auth.user(); return !!(u && u.perms && u.perms.canEditPerf); } catch (e) { return false; } }
   var PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
   /** ค่า %ดำเนินงาน — ถ้ามีผู้บันทึกผ่านระบบ ให้แสดงชื่อผู้บันทึกเมื่อชี้เมาส์ (หรือแตะบนมือถือ) */
+  /** โหมด %ดำเนินงานของกิจกรรม: 'auto' = อ้างอิงร้อยละเบิกจ่าย (ค่าเริ่มต้น), 'manual' = กรอกเอง */
+  function perfMode(code) { var m = globalData && globalData.perfMode, k = String(code || '').replace(/\s+/g, '').toUpperCase(); return m && m[k] === 'manual' ? 'manual' : 'auto'; }
   function perfVal(d, withBy) {
-    var m = withBy && globalData && globalData.perfBy, x = m && d.code && m[String(d.code).replace(/\s+/g, '').toUpperCase()];
-    if (!x || !x.by) return fp(d.perfPct);
-    var how = x.src ? 'อัปโหลดไฟล์โดย' : 'บันทึกโดย';
+    var m = withBy && globalData && globalData.perfBy, k = String(d.code || '').replace(/\s+/g, '').toUpperCase(), x = m && d.code && m[k];
+    var isAct = withBy && /^\d{2}P\d{2}[A-Z]\d{2}$/.test(k), md = isAct ? perfMode(k) : '';
+    var chip = isAct ? '<span class="pf-md ' + md + '" title="' + (md === 'auto' ? 'ปรับตามร้อยละเบิกจ่ายทุกครั้งที่นำเข้าข้อมูล' : 'ค่าที่กรอกเองจะไม่ถูกเปลี่ยนเมื่อนำเข้าข้อมูล') + '">' + (md === 'auto' ? 'อ้างอิง %เบิกจ่าย' : 'กรอกเอง') + '</span>' : '';
+    if (!x || !x.by) return fp(d.perfPct) + chip;
+    var how = /^อัตโนมัติ/.test(x.src || '') ? 'อ้างอิงร้อยละเบิกจ่าย · ปรับโดย' : x.src ? 'อัปโหลดไฟล์โดย' : 'บันทึกโดย';
     return '<span class="pf-tip" tabindex="0" aria-label="' + esc(fp(d.perfPct) + ' ' + how + ' ' + x.by + (x.at ? ' เมื่อ ' + x.at : '')) + '">' + fp(d.perfPct) +
-      '<span class="pf-by" role="tooltip">' + how + ' <b>' + esc(x.by) + '</b>' + (x.at ? '<br>' + esc(x.at) : '') + '</span></span>';
+      '<span class="pf-by" role="tooltip">' + how + ' <b>' + esc(x.by) + '</b>' + (x.at ? '<br>' + esc(x.at) : '') + '</span></span>' + chip;
   }
   function bodyRow(d, i, showCode, showPerf, cls, title, vf, editPerf) {
     var L = lvl(d.usedPct, d.plannedPct);
@@ -4910,7 +4941,7 @@ body.mn-open{overflow:hidden}
       '<td class="r" data-label="งบผูกพัน">' + f(d.committed) + '</td><td class="r" data-label="ใช้จ่ายรวมสุทธิ">' + f(d.totalUsed) + '</td>' +
       '<td class="r" data-label="ร้อยละเบิกจ่าย"><div class="usedcell"><span class="pill ' + L + '">' + fp(d.usedPct) + '</span><span class="mini"><i class="bg-' + L + '" style="width:' + Math.max(0, Math.min(d.usedPct || 0, 100)) + '%"></i></span></div></td>' +
       (showPerf ? '<td class="r c-perf" data-label="%ดำเนินงาน">' + (editPerf && /^\d{2}P\d{2}[A-Z]\d{2}$/.test(d.code || '') && canEditPerf()
-        ? '<span class="pf-v">' + perfVal(d, true) + '</span><button type="button" class="pf-ed" data-code="' + esc(d.code) + '" data-val="' + (+d.perfPct || 0) + '" title="แก้ไข %ดำเนินงาน" aria-label="แก้ไข %ดำเนินงาน ' + esc(d.code) + '">' + PENCIL + '</button>'
+        ? '<span class="pf-v">' + perfVal(d, true) + '</span><button type="button" class="pf-ed" data-code="' + esc(d.code) + '" data-val="' + (+d.perfPct || 0) + '" data-used="' + Math.max(0, Math.min(100, Math.round((+d.usedPct || 0) * 100) / 100)) + '" data-mode="' + perfMode(d.code) + '" title="แก้ไข %ดำเนินงาน" aria-label="แก้ไข %ดำเนินงาน ' + esc(d.code) + '">' + PENCIL + '</button>'
         : perfVal(d, editPerf)) + '</td>' : '') +
       '<td class="r" data-label="คงเหลือสุทธิ">' + f(d.netBalance) + '</td><td class="r c-plan" data-label="%แผน (' + currentMonthLabel + ')">' + fp(d.plannedPct) + '</td></tr>';
   }
@@ -5141,7 +5172,7 @@ body.mn-open{overflow:hidden}
     var b = e.target.closest && e.target.closest('.pf-ed');
     if (b) { e.stopPropagation(); openPerfEditor(b); return; }
     var tr = e.target.closest && e.target.closest('tr.drill');
-    if (tr && !e.target.closest('.vf-st, button, a, input, .pf-box') && DRILL[drawerLevel]) {
+    if (tr && !e.target.closest('.vf-st, button, a, input, .pf-box, .pf-form') && DRILL[drawerLevel]) {
       var child = drawerItems[+tr.getAttribute('data-i')];
       if (child) { drawerStack.push({ item: drawerItem, level: drawerLevel }); openDrawer(child, DRILL[drawerLevel], true); scrollDrawerTop(); }
       return;
@@ -5151,22 +5182,37 @@ body.mn-open{overflow:hidden}
     if (no) { e.stopPropagation(); if (drawerItem) openDrawer(drawerItem, drawerLevel, true); }
   });
   $('drBody').addEventListener('keydown', function (e) {
-    if (!e.target.classList || !e.target.classList.contains('pf-in')) return;
+    if (!e.target.classList || !(e.target.classList.contains('pf-in') || (e.target.type === 'radio' && e.target.closest('.pf-form')))) return;
     if (e.key === 'Enter') { e.preventDefault(); savePerf(e.target.closest('td')); }
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (drawerItem) openDrawer(drawerItem, drawerLevel, true); }
   });
   function openPerfEditor(b) {
-    var td = b.closest('td'), code = b.getAttribute('data-code'), v = b.getAttribute('data-val');
-    td.setAttribute('data-code', code);
-    td.innerHTML = '<span class="pf-box"><input class="pf-in num" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="' + v + '" aria-label="%ดำเนินงาน ' + esc(code) + '"><span class="pf-u">%</span>' +
-      '<button type="button" class="pf-ok" title="บันทึก" aria-label="บันทึก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>' +
-      '<button type="button" class="pf-no" title="ยกเลิก" aria-label="ยกเลิก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button></span>';
-    var inp = td.querySelector('.pf-in'); inp.focus(); inp.select();
+    var td = b.closest('td'), code = b.getAttribute('data-code'), v = b.getAttribute('data-val'), used = b.getAttribute('data-used') || '0', md = b.getAttribute('data-mode') || 'auto';
+    var auto = md === 'auto', nm = 'pfm-' + code;
+    td.setAttribute('data-code', code); td.setAttribute('data-used', used);
+    td.innerHTML = '<div class="pf-form" role="group" aria-label="%ดำเนินงาน ' + esc(code) + '">' +
+      '<label class="pf-opt' + (auto ? ' on' : '') + '"><input type="radio" name="' + esc(nm) + '" value="auto"' + (auto ? ' checked' : '') + '>' +
+        '<span><b>อ้างอิงตามร้อยละเบิกจ่าย</b><small>ใช้ค่า ' + fp(+used) + ' · ปรับตามทุกครั้งที่นำเข้าข้อมูล</small></span></label>' +
+      '<label class="pf-opt' + (auto ? '' : ' on') + '"><input type="radio" name="' + esc(nm) + '" value="manual"' + (auto ? '' : ' checked') + '>' +
+        '<span><b>กรอกเอง</b><span class="pf-box"><input class="pf-in num" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="' + esc(auto ? used : v) + '"' + (auto ? ' disabled' : '') + ' aria-label="%ดำเนินงาน ' + esc(code) + '"><span class="pf-u">%</span></span></span></label>' +
+      '<div class="pf-act"><button type="button" class="pf-no" title="ยกเลิก" aria-label="ยกเลิก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>' +
+      '<button type="button" class="pf-ok" title="บันทึก" aria-label="บันทึก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button></div></div>';
+    var inp = td.querySelector('.pf-in');
+    Array.prototype.forEach.call(td.querySelectorAll('.pf-opt input[type=radio]'), function (r) {
+      r.addEventListener('change', function () {
+        var man = r.value === 'manual' && r.checked;
+        Array.prototype.forEach.call(td.querySelectorAll('.pf-opt'), function (o) { o.classList.toggle('on', o.querySelector('input[type=radio]').checked); });
+        inp.disabled = !man; if (man) { inp.focus(); inp.select(); }
+      });
+    });
+    var first = td.querySelector('.pf-opt input[type=radio]:checked');
+    if (auto) first.focus(); else { inp.focus(); inp.select(); }
   }
   function savePerf(td) {
     if (!td || td.classList.contains('busy')) return;
-    var code = td.getAttribute('data-code'), raw = td.querySelector('.pf-in').value.trim(), v = Number(raw);
-    if (raw === '' || !isFinite(v) || v < 0 || v > 100) { Auth.toast('กรุณากรอก %ดำเนินงานเป็นตัวเลข 0 – 100', true); td.querySelector('.pf-in').focus(); return; }
+    var code = td.getAttribute('data-code'), rd = td.querySelector('.pf-opt input[type=radio]:checked'), mode = rd && rd.value === 'manual' ? 'manual' : 'auto';
+    var raw = mode === 'auto' ? String(td.getAttribute('data-used') || '0') : td.querySelector('.pf-in').value.trim(), v = Number(raw);
+    if (mode === 'manual' && (raw === '' || !isFinite(v) || v < 0 || v > 100)) { Auth.toast('กรุณากรอก %ดำเนินงานเป็นตัวเลข 0 – 100', true); td.querySelector('.pf-in').focus(); return; }
     td.classList.add('busy');
     var projCode = drawerItem && drawerItem.code;
     Busy.start('กำลังบันทึก %ดำเนินงาน ' + code + '...');
@@ -5185,7 +5231,7 @@ body.mn-open{overflow:hidden}
         if (it) openDrawer(it, 'project', true);
       }).withFailureHandler(function (e) { Busy.end(); showError(e); }).getBudgetData(Auth.token(), Auth.empPass());
     }).withFailureHandler(function (err) { Busy.end(); td.classList.remove('busy'); Auth.toast('บันทึกไม่สำเร็จ: ' + (err && err.message || err), true); })
-      .perfSave(Auth.token(), code, v);
+      .perfSave(Auth.token(), code, v, mode);
   }
   function scrollDrawerTop(){ var b = $('drawer').querySelector('.dr-b'); if (b) b.scrollTop = 0; }
   function closeDrawer(){ document.body.classList.remove('open'); $('drawer').setAttribute('aria-hidden', 'true'); }
